@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu Financeiro</title>
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Financeiro">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#000;--card:#120a1f;--line:#2a1647;--p:#8b5cf6;--p2:#a78bfa;--txt:#ede9fe;--mut:#9f8fc9;--ok:#34d399;--bad:#f87171;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:#000;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0;color:var(--p2)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+button,select,input{font:inherit;color:var(--txt);background:#0b0614;border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
+button{cursor:pointer;background:var(--p);border-color:var(--p);font-weight:600}
+button.g{background:transparent;color:var(--p2)}
+button.x{background:transparent;border-color:var(--line);color:var(--bad);padding:4px 9px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+.tabs button{background:transparent;color:var(--mut);border-color:var(--line)}
+.tabs button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.c small{color:var(--mut);display:block;margin-bottom:4px}
+.c b{font-size:20px}
+.in{color:var(--ok)}.out{color:var(--bad)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.box{height:280px;position:relative}
+.f{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.f input{flex:1 1 120px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:500}
+.bar{height:12px;background:#1b1030;border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--p2));border-radius:99px}
+.ok{color:var(--ok);font-weight:700}
+.msg{color:var(--mut);font-size:14px;margin:0 0 12px}
+.hid{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+  <h1>💜 Meu Financeiro</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="imp">Importar planilha</button>
+    <button id="clr" class="g">Limpar tudo</button>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hid">
+  </div>
+</header>
+<p class="msg" id="msg">Baixe sua planilha do Google em .xlsx (Arquivo → Fazer download) e importe aqui. Ou lance os valores direto na aba “Lançamentos”.</p>
+<div class="tabs" id="tabs">
+  <button data-t="r" class="on">Resumo</button><button data-t="l">Lançamentos</button><button data-t="m">Metas</button>
+</div>
+
+<section id="r">
+  <div class="f"><select id="sel"></select></div>
+  <div class="cards">
+    <div class="c"><small>Recebido</small><b class="in" id="kin">–</b></div>
+    <div class="c"><small>Gasto</small><b class="out" id="kout">–</b></div>
+    <div class="c"><small>Sobrou</small><b id="kbal">–</b></div>
+  </div>
+  <div class="row">
+    <div class="c"><div class="box"><canvas id="c1"></canvas></div></div>
+    <div class="c"><div class="box"><canvas id="c2"></canvas></div></div>
+  </div>
+</section>
+
+<section id="l" class="hid">
+  <div class="f">
+    <input type="date" id="fd">
+    <input type="text" id="fx" placeholder="Descrição">
+    <input type="number" id="fv" step="0.01" min="0" placeholder="Valor (R$)">
+    <select id="ft"><option value="in">Recebido</option><option value="out">Gasto</option></select>
+    <button id="add">Adicionar</button>
+  </div>
+  <div class="c tw"><table><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+
+<section id="m" class="hid">
+  <div class="f">
+    <input type="text" id="gn" placeholder="Nome da meta">
+    <input type="number" id="gv" step="0.01" min="0" placeholder="Valor da meta (R$)">
+    <button id="gadd">Criar meta</button>
+  </div>
+  <div id="gl"></div>
+</section>
+</div>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/chart.umd.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let S={entries:[],goals:[]},sel='all',charts={};
+try{const r=localStorage.getItem('fin_v1');if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem('fin_v1',JSON.stringify(S))}catch(e){}};
+const R=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pad=n=>String(n).padStart(2,'0');
+const MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const lab=ym=>MN[+ym.slice(5,7)-1]+'/'+ym.slice(2,4);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const norm=h=>String(h==null?'':h).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const isoD=d=>{d=new Date(d.getTime()+43200000);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+
+function num(v){if(typeof v==='number')return v;if(v==null)return NaN;let s=String(v).replace(/[R$\s]/g,'');if(!s)return NaN;const neg=/^\(.*\)$|^-/.test(s);s=s.replace(/[()\-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isNaN(n)?NaN:neg?-n:n}
+
+function toDate(v,fallbackYear){
+  if(v instanceof Date)return isoD(v);
+  const s=norm(v);if(!s)return null;
+  let m=s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(+m[2])+'-'+pad(+m[1])}
+  m=s.match(/(\d{4})-(\d{2})(?:-(\d{2}))?/);
+  if(m)return m[1]+'-'+m[2]+'-'+(m[3]||'01');
+  const i=MN.findIndex(x=>s.startsWith(x));
+  if(i>=0){const y=(s.match(/\d{4}/)||[fallbackYear||new Date().getFullYear()])[0];return y+'-'+pad(i+1)+'-01'}
+  return null;
+}
+
+function importWb(wb){
+  let n=0;const have=new Set(S.entries.map(e=>[e.date,e.desc,e.type,e.value].join('|')));
+  const push=(date,desc,type,value)=>{value=Math.abs(value);if(!value)return;const k=[date,desc,type,value].join('|');if(have.has(k))return;have.add(k);S.entries.push({id:uid(),date,desc,type,value});n++};
+  wb.SheetNames.forEach(name=>{
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});
+    const hi=rows.findIndex(r=>r.filter(c=>typeof c==='string'&&c.trim()).length>=2);
+    if(hi<0)return;
+    const H=rows[hi].map(norm),f=re=>H.findIndex(h=>re.test(h));
+    const cD=f(/data|mes|dia|periodo/),cX=f(/desc|item|nome|categ|origem|conta|detalhe/),cV=f(/^valor|^total/),cT=f(/tipo|natureza/),cIn=f(/receb|receit|entrad|ganho|renda/),cOut=f(/gast|despes|saida|custo|pago/);
+    const sheetYear=(name.match(/\d{4}/)||[])[0];
+    for(let i=hi+1;i<rows.length;i++){
+      const r=rows[i];if(!r||r.every(c=>c==null||c===''))continue;
+      const desc=cX>=0?String(r[cX]==null?'':r[cX]).trim():'';
+      if(/^(total|sobr|saldo)/.test(norm(desc))||/^(total|sobr|saldo)/.test(norm(r[0])))continue;
+      const date=(cD>=0&&toDate(r[cD],sheetYear))||toDate(name,sheetYear)||(new Date().getFullYear()+'-01-01');
+      if(cIn>=0||cOut>=0){
+        const a=cIn>=0?num(r[cIn]):NaN,b=cOut>=0?num(r[cOut]):NaN;
+        if(a>0)push(date,desc||'Recebido','in',a);
+        if(b>0)push(date,desc||'Gasto','out',b);
+      }else if(cV>=0){
+        const v=num(r[cV]);if(isNaN(v))continue;
+        const t=cT>=0?(/rec|ent|ganho|renda|^in/.test(norm(r[cT]))?'in':'out'):(v<0?'out':'in');
+        push(date,desc,t,v);
+      }
+    }
+  });
+  save();render();
+  $('#msg').textContent=n?n+' lançamentos importados de '+wb.SheetNames.length+' aba(s).':'Não reconheci as colunas dessa planilha. Me diga como ela está organizada e eu ajusto o leitor.';
+}
+
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=ev=>{try{importWb(XLSX.read(ev.target.result,{type:'array',cellDates:true}))}catch(err){$('#msg').textContent='Não consegui ler esse arquivo.'}};
+  rd.readAsArrayBuffer(f);e.target.value='';
+};
+let cc=0;
+$('#clr').onclick=function(){
+  if(!cc){cc=1;this.textContent='Clique de novo para confirmar';setTimeout(()=>{cc=0;this.textContent='Limpar tudo'},3000);return}
+  S={entries:[],goals:[]};save();render();cc=0;this.textContent='Limpar tudo';
+};
+
+$('#tabs').onclick=e=>{
+  const t=e.target.dataset.t;if(!t)return;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b===e.target));
+  ['r','l','m'].forEach(x=>$('#'+x).classList.toggle('hid',x!==t));
+  render();
+};
+$('#sel').onchange=e=>{sel=e.target.value;render()};
+
+$('#fd').value=isoD(new Date(Date.now()-43200000));
+$('#add').onclick=()=>{
+  const v=parseFloat($('#fv').value),d=$('#fd').value;
+  if(!(v>0)||!d)return;
+  S.entries.push({id:uid(),date:d,desc:$('#fx').value.trim(),type:$('#ft').value,value:v});
+  $('#fx').value='';$('#fv').value='';save();render();
+};
+$('#gadd').onclick=()=>{
+  const v=parseFloat($('#gv').value),n=$('#gn').value.trim();
+  if(!(v>0)||!n)return;
+  S.goals.push({id:uid(),name:n,target:v,saved:0,useBal:false});
+  $('#gn').value='';$('#gv').value='';save();render();
+};
+
+function drawChart(id,cfg){
+  if(charts[id])charts[id].destroy();
+  charts[id]=new Chart($('#'+id),cfg);
+}
+
+function render(){
+  const E=S.entries,months=[...new Set(E.map(e=>e.date.slice(0,7)))].sort();
+  if(sel!=='all'&&!months.includes(sel))sel='all';
+  $('#sel').innerHTML='<option value="all">Todos os meses</option>'+months.map(m=>'<option value="'+m+'"'+(m===sel?' selected':'')+'>'+lab(m)+'</option>').join('');
+  const cur=sel==='all'?E:E.filter(e=>e.date.startsWith(sel));
+  const tin=cur.filter(e=>e.type==='in').reduce((a,e)=>a+e.value,0),tout=cur.filter(e=>e.type==='out').reduce((a,e)=>a+e.value,0);
+  $('#kin').textContent=R(tin);$('#kout').textContent=R(tout);
+  const kb=$('#kbal');kb.textContent=R(tin-tout);kb.className=tin-tout>=0?'in':'out';
+
+  if(!$('#r').classList.contains('hid')&&window.Chart){
+    Chart.defaults.color='#c4b5fd';Chart.defaults.borderColor='#2a1647';
+    const mi=months.map(m=>E.filter(e=>e.type==='in'&&e.date.startsWith(m)).reduce((a,e)=>a+e.value,0));
+    const mo=months.map(m=>E.filter(e=>e.type==='out'&&e.date.startsWith(m)).reduce((a,e)=>a+e.value,0));
+    drawChart('c1',{data:{labels:months.map(lab),datasets:[
+      {type:'bar',label:'Recebido',data:mi,backgroundColor:'#8b5cf6'},
+      {type:'bar',label:'Gasto',data:mo,backgroundColor:'#4c1d95'},
+      {type:'line',label:'Sobrou',data:mi.map((v,i)=>v-mo[i]),borderColor:'#e9d5ff',backgroundColor:'#e9d5ff',tension:.3}]},
+      options:{maintainAspectRatio:false,plugins:{title:{display:true,text:'Por mês'}}}});
+    const by={};cur.filter(e=>e.type==='out').forEach(e=>{const k=e.desc||'Sem descrição';by[k]=(by[k]||0)+e.value});
+    const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    drawChart('c2',{type:'doughnut',data:{labels:top.map(t=>t[0]),datasets:[{data:top.map(t=>t[1]),backgroundColor:['#8b5cf6','#a78bfa','#6d28d9','#c4b5fd','#4c1d95','#ddd6fe','#7c3aed','#5b21b6'],borderColor:'#000'}]},
+      options:{maintainAspectRatio:false,plugins:{title:{display:true,text:'Maiores gastos'}}}});
+  }
+
+  $('#tb').innerHTML=cur.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>
+    '<tr><td>'+e.date.split('-').reverse().join('/')+'</td><td>'+esc(e.desc)+'</td><td class="'+e.type+'">'+(e.type==='in'?'Recebido':'Gasto')+'</td><td>'+R(e.value)+'</td><td><button class="x" data-del="'+e.id+'">✕</button></td></tr>').join('')||'<tr><td colspan="5" style="color:var(--mut)">Nenhum lançamento ainda.</td></tr>';
+
+  const bal=E.filter(e=>e.type==='in').reduce((a,e)=>a+e.value,0)-E.filter(e=>e.type==='out').reduce((a,e)=>a+e.value,0);
+  $('#gl').innerHTML=S.goals.map(g=>{
+    const base=g.useBal?bal:g.saved,pct=Math.max(0,Math.min(100,base/g.target*100)),falta=g.target-base;
+    return '<div class="c" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(g.name)+'</b><button class="x" data-gdel="'+g.id+'">✕</button></div>'
+    +'<div class="bar"><i style="width:'+pct+'%"></i></div>'
+    +'<div>'+R(base)+' de '+R(g.target)+' ('+pct.toFixed(0)+'%)</div>'
+    +(falta<=0?'<div class="ok">✅ Meta batida!</div>':'<div style="color:var(--p2)">Faltam '+R(falta)+'</div>')
+    +'<div class="f" style="margin:10px 0 0"><label style="display:flex;gap:6px;align-items:center;color:var(--mut)"><input type="checkbox" data-bal="'+g.id+'" style="flex:none"'+(g.useBal?' checked':'')+'> usar o que sobrou (saldo total)</label>'
+    +(g.useBal?'':'<input type="number" step="0.01" min="0" placeholder="Guardar valor" data-sv="'+g.id+'"><button data-sadd="'+g.id+'">Guardar</button>')+'</div></div>';
+  }).join('')||'<p class="msg">Crie sua primeira meta acima.</p>';
+}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+document.addEventListener('click',e=>{
+  const d=e.target.dataset;
+  if(d.del){S.entries=S.entries.filter(x=>x.id!==d.del)}
+  else if(d.gdel){S.goals=S.goals.filter(x=>x.id!==d.gdel)}
+  else if(d.sadd){const g=S.goals.find(x=>x.id===d.sadd),v=parseFloat(document.querySelector('[data-sv="'+d.sadd+'"]').value);if(g&&v>0)g.saved+=v;else return}
+  else return;
+  save();render();
+});
+document.addEventListener('change',e=>{
+  const id=e.target.dataset.bal;if(!id)return;
+  const g=S.goals.find(x=>x.id===id);if(g){g.useBal=e.target.checked;save();render()}
+});
+render();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+</script>
+</body>
+</html>

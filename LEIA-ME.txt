@@ -1,0 +1,6 @@
+COMO COLOCAR NO AR (GitHub Pages)
+1. No GitHub, crie um repositório novo (ex.: meu-financeiro), público.
+2. Envie TODOS os arquivos desta pasta para a raiz do repositório (Add file > Upload files), mantendo a pasta lib.
+3. Vá em Settings > Pages > Source: "Deploy from a branch", branch main, pasta /(root) > Save.
+4. Em ~1 minuto o app fica em https://SEU-USUARIO.github.io/meu-financeiro/
+5. Abra esse link no celular (Chrome/Safari) e use "Adicionar à tela inicial".
