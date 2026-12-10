@@ -1,6 +1,9 @@
-COMO COLOCAR NO AR (GitHub Pages)
-1. No GitHub, crie um repositório novo (ex.: meu-financeiro), público.
-2. Envie TODOS os arquivos desta pasta para a raiz do repositório (Add file > Upload files), mantendo a pasta lib.
-3. Vá em Settings > Pages > Source: "Deploy from a branch", branch main, pasta /(root) > Save.
-4. Em ~1 minuto o app fica em https://SEU-USUARIO.github.io/meu-financeiro/
-5. Abra esse link no celular (Chrome/Safari) e use "Adicionar à tela inicial".
+COMO ATUALIZAR O APP NO GITHUB (você já tem o repositório meu-financeiro)
+1. Extraia este zip.
+2. No repositório, clique em Add file > Upload files e arraste TODOS os arquivos (index.html, sw.js, manifest.json, ícones e a pasta lib). Eles substituem os antigos.
+3. Clique em Commit changes e espere ~1 minuto.
+4. No celular, feche o app e abra de novo (se continuar na versão antiga, feche e abra mais uma vez).
+5. Se aparecerem dados antigos errados, toque no ícone da lixeira (duas vezes) e importe a planilha de novo.
+
+COMO COLOCAR NO AR PELA PRIMEIRA VEZ
+Settings > Pages > Deploy from a branch > main > /(root) > Save.
