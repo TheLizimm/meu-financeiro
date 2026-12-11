@@ -39,7 +39,8 @@ button.x{background:transparent;border:0;color:var(--mut);padding:6px 8px}
 .in{color:var(--ok)}.out{color:var(--bad)}
 .box{position:relative;height:250px}
 .mt{padding:6px 12px}
-.mt div{display:grid;grid-template-columns:.9fr 1fr 1fr 1fr;gap:6px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;text-align:right}
+.mt div{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr 1fr;gap:4px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px;text-align:right}
+.mt4 div{grid-template-columns:.9fr 1fr 1fr 1fr;font-size:13px}
 .mt div:last-child{border:0}
 .mt div>:first-child{text-align:left;color:var(--p2);font-weight:600}
 .mt .h{color:var(--mut);font-size:11px;text-transform:uppercase}
@@ -116,7 +117,11 @@ body.locked .w,body.locked nav{visibility:hidden}
   <div class="cards3">
     <div class="c"><small>Recebido</small><b class="in" id="kin"></b></div>
     <div class="c"><small>Gasto</small><b class="out" id="kout"></b></div>
-    <div class="c"><small>Sobrou</small><b id="kbal"></b></div>
+    <div class="c"><small>Sobrou no mês</small><b id="kbal"></b></div>
+  </div>
+  <div class="cards3" id="kcar" style="grid-template-columns:1fr 1fr">
+    <div class="c"><small>Veio do mês anterior</small><b id="kprev"></b></div>
+    <div class="c"><small>Saldo final</small><b id="kfin"></b></div>
   </div>
   <div class="cards3" style="grid-template-columns:1fr 1fr;margin-top:8px"><div class="c" id="kl" style="cursor:pointer"></div><div class="c" id="kb2" style="cursor:pointer"></div></div>
   <h2>Recebido x gasto por mês</h2>
@@ -180,7 +185,7 @@ body.locked .w,body.locked nav{visibility:hidden}
   </div>
   <h2>Por mês</h2>
   <div class="c"><div class="box" style="height:220px"><canvas id="c3"></canvas></div></div>
-  <div class="c mt" id="imt"></div>
+  <div class="c mt mt4" id="imt"></div>
   <h2>Movimentações</h2>
   <div id="ilst"></div>
 </section>
@@ -210,6 +215,7 @@ body.locked .w,body.locked nav{visibility:hidden}
   </div>
   <div class="c" id="pacc"></div>
   <div class="c" id="plock"></div>
+  <div class="c" id="pdup"></div>
   <div class="c" style="display:grid;gap:8px">
     <button class="g" id="bexp">💾 Exportar backup</button>
     <button class="g" id="bimp">📂 Restaurar backup</button><input type="file" id="bfile" accept=".json,application/json" class="hid">

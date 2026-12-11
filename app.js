@@ -142,9 +142,10 @@ function loans(){
 function doImport(wb){
   const list=parseWb(wb);
   S.entries=S.entries.filter(e=>e.src!=='planilha').concat(list);S=cleanState(S);
-  save();render();
+  reconcileBills();save();render();
+  const nd=dupList().length;
   const ms=[...new Set(list.map(e=>e.date.slice(0,7)))].sort().map(lab).join(', ');
-  $('#msg').textContent=list.length?list.length+' lançamentos importados ('+ms+'). Importar de novo substitui os da planilha anterior; os que você lançou aqui ficam.':'Não reconheci as colunas dessa planilha. Me diga como ela está organizada e eu ajusto.';
+  $('#msg').textContent=list.length?list.length+' lançamentos importados ('+ms+'). Importar de novo substitui os da planilha anterior; os que você lançou aqui ficam.'+(nd?' Atenção: '+nd+' lançamento(s) seu(s) parecem repetidos da planilha. Veja em Perfil → Duplicados.':''):'Não reconheci as colunas dessa planilha. Me diga como ela está organizada e eu ajusto.';
 }
 $('#imp').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{
@@ -213,6 +214,20 @@ function groupHTML(list,pfx,fn,force,hf){
 }
 const loanItem=e=>'<div class="c it"><div class="ico '+e.type+'">'+(e.type==='in'?'↑':'↓')+'</div><div><b>'+esc(e.desc||'(sem nome)')+'</b><div class="m"><span class="chip">'+(e.type==='in'?'Devolveu':'Emprestou')+'</span>'+(e.nota?' · '+esc(e.nota):'')+'</div></div><div class="v '+e.type+'">'+(e.type==='in'?'+':'−')+N(e.value)+'</div><button class="x" data-del="'+esc(e.id)+'">✕</button></div>';
 let eview='d';
+function reconcileBills(){
+  let n=0,tot=0;const t=today();
+  S.bills.forEach(b=>{if(!b.lanc)return;Object.keys(b.paid).forEach(m=>{
+    if(!b.paid[m]||S.entries.some(e=>e.billId===b.id&&e.bm===m))return;
+    const due=dueDate(m,b.day),date=(m===curYM()&&due>t)?t:due;
+    S.entries.push({id:uid(),date,desc:b.name,type:'out',value:b.value,cat:'Conta',nota:'Conta paga'+(b.nota?' · '+b.nota:''),inv:false,src:'conta',billId:b.id,bm:m});n++;tot+=b.value})});
+  if(n)save();
+  return {n,tot};
+}
+function dupList(){
+  const key=e=>[e.date,e.type,e.value,e.inv?1:0].join('|'),pl={};
+  S.entries.filter(e=>e.src==='planilha').forEach(e=>{pl[key(e)]=(pl[key(e)]||0)+1});
+  return S.entries.filter(e=>e.src==='manual').filter(e=>{const k=key(e);if(pl[k]>0){pl[k]--;return true}return false});
+}
 const itemHTML=e=>'<div class="c it"><div class="ico '+(e.inv?'inv':e.type)+'">'+(e.type==='in'?'↑':'↓')+'</div><div><b>'+esc(e.desc||'(sem descrição)')+'</b><div class="m">'+e.date.slice(8)+'/'+e.date.slice(5,7)+' · <span class="chip">'+(e.inv?(e.type==='in'?'Investi':'Tirei'):esc(e.cat||'Outros'))+'</span>'+(e.nota?' · '+esc(e.nota):'')+'</div></div><div class="v '+(e.inv?'':e.type)+'" style="'+(e.inv?'color:var(--p2)':'')+'">'+(e.type==='in'?'+':'−')+N(e.value)+'</div><button class="x" data-del="'+esc(e.id)+'">✕</button></div>';
 
 $('#add').onclick=()=>{
@@ -252,6 +267,10 @@ function render(){
 
   $('#kin').textContent=R(s.i);$('#kout').textContent=R(s.o);
   const kb=$('#kbal');kb.textContent=R(s.i-s.o);kb.className=s.i-s.o>=0?'in':'out';
+  const prev=sel==='all'?0:E.filter(e=>!e.inv&&e.date.slice(0,7)<sel).reduce((a,e)=>a+(e.type==='in'?e.value:-e.value),0),fin=prev+(s.i-s.o);
+  $('#kcar').classList.toggle('hid',sel==='all');
+  $('#kprev').textContent=R(prev);$('#kprev').className=prev>=0?'in':'out';
+  $('#kfin').textContent=R(fin);$('#kfin').className=fin>=0?'in':'out';
   const bm=bmonth(),bb=billsOf(bm),bp=bb.filter(b=>!b.paid[bm]).reduce((a,b)=>a+b.value,0);
   $('#kb2').innerHTML='<small>🧾 Contas ('+lab(bm)+')</small><b class="'+(bp>0?'out':'in')+'">'+(bb.length?(bp>0?R(bp)+' a pagar':'Tudo pago ✅'):'Nenhuma')+'</b>';
   const L=loans(),rec=L.filter(o=>o.saldo>0).reduce((a,o)=>a+o.saldo,0);
@@ -259,8 +278,9 @@ function render(){
 
   if(tab==='r'){
     const mi=months.map(m=>sums(E.filter(e=>e.date.startsWith(m))));
-    $('#mt').innerHTML='<div class="h"><span>Mês</span><span>Recebido</span><span>Gasto</span><span>Sobrou</span></div>'+
-      (months.map((m,i)=>'<div><span>'+lab(m)+'</span><span>'+N(mi[i].i)+'</span><span>'+N(mi[i].o)+'</span><span class="'+(mi[i].i-mi[i].o>=0?'in':'out')+'">'+N(mi[i].i-mi[i].o)+'</span></div>').join('')||'<div><span style="text-align:left;color:var(--mut)">Sem dados ainda</span></div>');
+    let run=0;const runs=mi.map(x=>(run+=x.i-x.o));
+    $('#mt').innerHTML='<div class="h"><span>Mês</span><span>Recebido</span><span>Gasto</span><span>Sobrou</span><span>Saldo</span></div>'+
+      (months.map((m,i)=>'<div><span>'+lab(m)+'</span><span>'+N(mi[i].i)+'</span><span>'+N(mi[i].o)+'</span><span class="'+(mi[i].i-mi[i].o>=0?'in':'out')+'">'+N(mi[i].i-mi[i].o)+'</span><span class="'+(runs[i]>=0?'in':'out')+'">'+N(runs[i])+'</span></div>').join('')||'<div><span style="text-align:left;color:var(--mut)">Sem dados ainda</span></div>');
     if(window.Chart){
       Chart.defaults.color='#c4b5fd';Chart.defaults.borderColor='#2a1647';
       drawChart('c1',{type:'bar',data:{labels:months.map(lab),datasets:[
@@ -331,7 +351,7 @@ function render(){
 
 document.addEventListener('click',e=>{
   const d=e.target.dataset;
-  if(d.del)S.entries=S.entries.filter(x=>x.id!==d.del);
+  if(d.del){const x=S.entries.find(e=>e.id===d.del);if(x&&x.billId){const b=S.bills.find(y=>y.id===x.billId);if(b&&b.paid)delete b.paid[x.bm]}S.entries=S.entries.filter(e=>e.id!==d.del)}
   else if(d.gdel)S.goals=S.goals.filter(x=>x.id!==d.gdel);
   else if(d.sadd){const g=S.goals.find(x=>x.id===d.sadd),v=parseFloat(document.querySelector('[data-sv="'+CSS.escape(d.sadd)+'"]').value);if(g&&v>0)g.saved+=v;else return}
   else if(d.mg){openM[d.mg]=!(openM[d.mg]===undefined?(d.mg[0]==='e'||d.mg.slice(-7)===bmonth()):openM[d.mg])}
@@ -356,7 +376,7 @@ function renderProfile(){
   ['#avbi','#pav','#spav'].forEach(q=>setAv($(q)));
   $('#spn').textContent=S.profile.name||'';
   if(document.activeElement!==$('#pname'))$('#pname').value=S.profile.name||'';
-  renderLock();
+  renderLock();renderDup();
   $('#pacc').innerHTML='<small>Seus dados</small><div style="font-size:14px">Ficam salvos neste aparelho. Se limpar o cache ou trocar de celular, use o backup abaixo para não perder nada.</div>';
 }
 function showSplash(){
@@ -391,7 +411,7 @@ $('#bfile').onchange=e=>{
       const d=JSON.parse(ev.target.result);
       if(!d||!Array.isArray(d.entries))throw 0;
       if(String(ev.target.result).length>8e6)throw 0;S=cleanState(d);
-      save();render();renderProfile();flash('✓ Backup restaurado');
+      reconcileBills();save();render();renderProfile();flash('✓ Backup restaurado');
     }catch(err){flash('Esse arquivo não é um backup válido')}
   };
   rd.readAsText(f);
@@ -481,8 +501,26 @@ $('#plock').onclick=async e=>{
   if(!$('#lock').classList.contains('hid'))$('#lbio').classList.toggle('hid',!(BIO&&l&&l.cred));
 })();
 
+let dupSel=null;
+function renderDup(){
+  const el=$('#pdup');if(!el)return;let h='<small>🧹 Lançamentos duplicados</small>';
+  if(!dupSel)h+='<div style="font-size:14px;margin:4px 0 10px">Procura lançamentos seus iguais aos que vieram da planilha (mesma data, valor e tipo).</div><button class="g" data-d="find" style="width:100%">Procurar duplicados</button>';
+  else if(!dupSel.length)h+='<div style="font-size:14px;margin:6px 0">✅ Nenhum duplicado encontrado.</div><button class="g" data-d="cancel" style="width:100%">OK</button>';
+  else h+='<div style="font-size:14px;margin:6px 0">Encontrei '+dupSel.length+' lançamento(s) seu(s) iguais aos da planilha. Vou remover estes e manter os da planilha:</div>'+dupSel.map(e=>'<div class="m" style="margin:4px 0;color:var(--mut);font-size:13px">'+e.date.slice(8)+'/'+e.date.slice(5,7)+' · '+esc(e.desc||'(sem descrição)')+' · '+(e.inv?'invest. ':'')+(e.type==='in'?'+':'−')+N(e.value)+'</div>').join('')+'<div class="fg" style="margin-top:10px"><button data-d="rm">Remover</button><button class="g" data-d="cancel">Cancelar</button></div>';
+  el.innerHTML=h;
+}
+$('#pdup').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const a=b.dataset.d;
+  if(a==='find')dupSel=dupList();
+  else if(a==='rm'){const ids=new Set(dupSel.map(x=>x.id));S.entries=S.entries.filter(x=>!ids.has(x.id));save();render();flash('✓ '+ids.size+' duplicado(s) removido(s)');dupSel=null}
+  else dupSel=null;
+  renderDup();
+};
+
 S.profile=S.profile||{};
 [['#fx',120],['#fn',200],['#fc',40],['#bn',60],['#bo',200],['#gn',60],['#ix',120],['#fq',60],['#pname',40]].forEach(([q,n])=>{const e=$(q);if(e)e.maxLength=n});
 if(window.top!==window.self){document.body.innerHTML=''}
+const rc=reconcileBills();
+if(rc.n)$('#msg').textContent='Encontrei '+rc.n+' conta(s) paga(s) sem gasto lançado e lancei por você ('+R(rc.tot)+').';
 if(getLock())showLock(showSplash);else showSplash();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
