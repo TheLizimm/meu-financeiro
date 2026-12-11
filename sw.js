@@ -1,5 +1,5 @@
-const V='financeiro-v6';
-const FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./lib/chart.umd.js','./lib/xlsx.full.min.js'];
+const V='financeiro-v8';
+const FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./app.js','./lib/chart.umd.js','./lib/xlsx.full.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

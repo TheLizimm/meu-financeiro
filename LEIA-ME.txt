@@ -1,5 +1,5 @@
 COMO ATUALIZAR O APP NO GITHUB (repositório meu-financeiro)
 1. Extraia este zip.
-2. No repositório: Add file > Upload files e arraste TODOS os arquivos (index.html, sw.js, manifest.json, os ícones e a pasta lib). Eles substituem os antigos.
+2. No repositório: Add file > Upload files e arraste TODOS os arquivos (index.html, app.js, sw.js, manifest.json, os ícones e a pasta lib). Eles substituem os antigos.
 3. Commit changes e espere ~1 minuto. No celular, feche e abra o app (se vier a versão antiga, feche e abra de novo).
-4. Arquivos que sobraram de versões antigas (config.js, SETUP-SUPABASE.md, supabase-setup.sql e lib/supabase.js) podem ser apagados do repositório. Não fazem mais falta.
+IMPORTANTE: o repositório é público. Nunca envie para lá a sua planilha nem arquivos de backup.
