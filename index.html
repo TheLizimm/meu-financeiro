@@ -47,7 +47,7 @@ button.x{background:transparent;border:0;color:var(--mut);padding:6px 8px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fg .full{grid-column:1/-1}
 .hint{font-size:12px;color:var(--p2);margin:2px 2px 0;display:none}
-.it{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:10px 12px}
+.it{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:13px 14px;margin-bottom:10px}
 .it b{display:block;word-break:break-word}
 .it .m{font-size:12px;color:var(--mut);word-break:break-word}
 .chip{background:#1d1033;color:var(--p2);border-radius:99px;padding:1px 8px;font-size:11px;white-space:nowrap}
@@ -84,7 +84,7 @@ nav button.on{color:var(--p2)}
 .toast.on{opacity:1}
 .mh{background:var(--card);border:1px solid var(--line);color:var(--txt);width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;font-weight:600;font-size:15px}
 .mh .chip{margin-left:4px}
-.dh{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:10px 2px 6px}
+.dh{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:16px 2px 8px}
 .bhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 8px;font-weight:600;color:var(--p2)}
 body.locked .w,body.locked nav{visibility:hidden}
 .ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:#000;overflow-y:auto}
@@ -187,7 +187,7 @@ body.locked .w,body.locked nav{visibility:hidden}
 
 <section id="e" class="hid">
   <div class="c" id="eres"></div>
-  <h2>Por pessoa</h2>
+  <div class="seg" id="eseg"><button data-v="d" class="on">📅 Por dia</button><button data-v="p">👤 Por pessoa</button></div>
   <div id="elst"></div>
 </section>
 
